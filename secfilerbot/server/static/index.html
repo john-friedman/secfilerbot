@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>secfilerbot</title>
+<style>
+  * { box-sizing: border-box; }
+
+  * {
+    scrollbar-color: #3d5f95 #14161a;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #14161a;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #3d5f95;
+    border: 2px solid #14161a;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #5b8ded;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: #101113;
+    color: #e7e7e2;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    width: min(1180px, calc(100vw - 40px));
+    height: 100dvh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 14px 0 18px;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .brand-title {
+    color: #f4f1e8;
+    font-size: 18px;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .brand-title:hover {
+    color: #8db8ff;
+  }
+
+  .brand-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: #8d949e;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .brand-links a {
+    color: #8db8ff;
+    text-decoration: none;
+  }
+
+  .brand-links a:hover {
+    text-decoration: underline;
+  }
+
+  .pane {
+    min-width: 0;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    position: relative;
+    border: 1px solid #2b2d31;
+    background: #121315;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+  }
+
+  body.show-chat #chat-pane,
+  body.show-rows #rows-pane,
+  body.show-xml #xml-pane,
+  body.show-config #config-pane {
+    display: flex;
+  }
+
+  .pane-header {
+    height: 50px;
+    flex: 0 0 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 10px;
+    border-bottom: 1px solid #2b2d31;
+    background: #17191c;
+    color: #f4f1e8;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .pane-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .pane-switch {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pane-toggle {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #2b2d31;
+    border-radius: 8px;
+    background: #111214;
+    color: #c7ccd1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .pane-toggle:hover {
+    border-color: #526884;
+    background: #191b1f;
+    color: #f4f1e8;
+  }
+
+  .pane-toggle.active {
+    border-color: #5b8ded;
+    box-shadow: 0 0 0 2px #2455a4;
+    background: #202329;
+    color: #ffffff;
+  }
+
+  .pane-toggle svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+  }
+
+  .code-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .pane-title {
+    color: #f4f1e8;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pane-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .pane-subtle {
+    color: #8d949e;
+    font-size: 11px;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pane-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .floating-tools {
+    position: absolute;
+    z-index: 4;
+    top: 9px;
+    right: 14px;
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid rgba(46, 51, 58, 0.9);
+    background: rgba(13, 14, 16, 0.9);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+  }
+
+  .tool-button {
+    width: 30px;
+    height: 28px;
+    border: 1px solid #3b3e45;
+    background: #17191c;
+    color: #f0f0e8;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tool-button:hover {
+    border-color: #5b8ded;
+    background: #202b3d;
+  }
+
+  .tool-button svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    fill: none;
+  }
+
+  #messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 52px 18px 16px;
+    background: #121315;
+    font-size: 13px;
+    line-height: 1.48;
+  }
+
+  .message {
+    max-width: 82ch;
+    margin: 0 0 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+    .message.user {
+    color: #b6cdfa;
+  }
+
+  .message.agent {
+    color: #ededdf;
+  }
+
+  .message.file-event {
+    color: #8d949e;
+  }
+
+  .trace-details {
+    max-width: 82ch;
+    margin: -4px 0 16px;
+    border: 1px solid #2e333a;
+    background: #0d0e10;
+    color: #c7ccd1;
+    font-size: 11px;
+  }
+
+  .trace-details summary {
+    cursor: pointer;
+    color: #89b4ff;
+    padding: 7px 9px;
+    user-select: none;
+  }
+
+  .trace-json {
+    margin: 0;
+    padding: 0 9px 9px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #d7d0bd;
+    line-height: 1.35;
+  }
+
+  .config-panel {
+    padding: 18px;
+    color: #e7e7e2;
+    font-size: 13px;
+  }
+
+  .config-row {
+    max-width: 620px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 0;
+    border-bottom: 1px solid #2b2d31;
+  }
+
+  .config-label {
+    color: #f4f1e8;
+  }
+
+  .config-help {
+    margin-top: 5px;
+    color: #8d949e;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .config-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c7ccd1;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .config-toggle input {
+    width: 16px;
+    height: 16px;
+    accent-color: #5b8ded;
+  }
+
+  .config-input {
+    width: min(360px, 45vw);
+    border: 1px solid #3b3e45;
+    background: #0e0f11;
+    color: #f0f0e8;
+    font: inherit;
+    font-size: 12px;
+    padding: 9px 10px;
+    outline: none;
+  }
+
+  .config-input:focus {
+    border-color: #5b8ded;
+  }
+
+  .config-select {
+    width: min(360px, 45vw);
+    border: 1px solid #3b3e45;
+    background: #0e0f11;
+    color: #f0f0e8;
+    font: inherit;
+    font-size: 12px;
+    padding: 9px 10px;
+    outline: none;
+  }
+
+  .config-select:focus {
+    border-color: #5b8ded;
+  }
+
+  .model-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  #input-area {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+    border-top: 1px solid #2b2d31;
+    background: #17191c;
+    border: 1px solid #2b2d31;
+  }
+
+  #file-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .file-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 280px;
+    background: #1b314b;
+    border: 1px solid #315f9f;
+    color: #b8d7ff;
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .file-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-chip-remove {
+    cursor: pointer;
+    opacity: 0.65;
+  }
+
+  .file-chip-remove:hover {
+    color: #ff8d8d;
+    opacity: 1;
+  }
+
+  #input-row {
+    border: 1px solid #3b3e45;
+    background: #0e0f11;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #input-row:focus-within {
+    border-color: #5b8ded;
+    box-shadow: 0 0 0 3px rgba(91, 141, 237, 0.14);
+  }
+
+  #msg-input {
+    width: 100%;
+    height: 104px;
+    resize: none;
+    outline: none;
+    border: none;
+    background: transparent;
+    color: #f0f0e8;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 12px;
+  }
+
+  #msg-input:disabled {
+    color: #8d949e;
+    cursor: wait;
+  }
+
+  .composer-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 10px 10px;
+  }
+
+  #btn-send {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #5b8ded;
+    background: #2455a4;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  #btn-send:hover {
+    background: #2e67c4;
+  }
+
+  #btn-send:disabled {
+    border-color: #3b3e45;
+    background: #22252a;
+    color: #8d949e;
+    cursor: wait;
+  }
+
+  .send-arrow {
+    width: 0;
+    height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 10px solid #fff;
+    margin-left: 2px;
+  }
+
+  #rows-output,
+  #xml-output {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    resize: none;
+    outline: none;
+    border: none;
+    background: #0c0e11;
+    color: #bce878;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.45;
+    padding: 52px 18px 18px;
+  }
+
+  #rows-output {
+    color: #d7d0bd;
+  }
+
+  #drag-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(36, 85, 164, 0.18);
+    border: 3px dashed #5b8ded;
+  }
+
+  #drag-overlay.active { display: flex; }
+
+  #drag-overlay-label {
+    color: #d8e7ff;
+    background: rgba(5, 6, 6, 0.86);
+    padding: 16px 28px;
+    border: 1px solid #5b8ded;
+    font-size: 16px;
+  }
+
+  @media (max-width: 760px) {
+    .app-shell {
+      width: 100vw;
+      padding: 0;
+      gap: 0;
+    }
+
+    .brand-row {
+      min-height: 46px;
+      padding: 0 12px;
+      border-bottom: 1px solid #2b2d31;
+      background: #17191c;
+    }
+
+    .brand-links {
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .pane {
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      box-shadow: none;
+    }
+
+    .pane-subtle {
+      max-width: 58vw;
+    }
+
+    .pane-header-right {
+      gap: 6px;
+    }
+
+    .pane-title {
+      display: none;
+    }
+
+    #messages {
+      padding: 50px 12px 14px;
+    }
+
+    #input-area {
+      padding: 10px;
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+    }
+
+    #msg-input {
+      height: 98px;
+    }
+  }
+</style>
+</head>
+<body class="show-chat">
+
+<div id="drag-overlay">
+  <div id="drag-overlay-label">Drop file to attach</div>
+</div>
+
+<template id="pane-switch-template">
+  <button class="pane-toggle" data-pane="config" type="button" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z"></path>
+      <path d="M19.4 15a1.8 1.8 0 0 0 .4 2l.1.1-2.1 2.1-.1-.1a1.8 1.8 0 0 0-2-.4 1.8 1.8 0 0 0-1.1 1.7v.1h-3v-.1a1.8 1.8 0 0 0-1.1-1.7 1.8 1.8 0 0 0-2 .4l-.1.1-2.1-2.1.1-.1a1.8 1.8 0 0 0 .4-2A1.8 1.8 0 0 0 5 13.9h-.1v-3H5a1.8 1.8 0 0 0 1.7-1.1 1.8 1.8 0 0 0-.4-2l-.1-.1 2.1-2.1.1.1a1.8 1.8 0 0 0 2 .4A1.8 1.8 0 0 0 11.5 4v-.1h3V4a1.8 1.8 0 0 0 1.1 1.7 1.8 1.8 0 0 0 2-.4l.1-.1 2.1 2.1-.1.1a1.8 1.8 0 0 0-.4 2 1.8 1.8 0 0 0 1.7 1.1h.1v3H21a1.8 1.8 0 0 0-1.6 1.5Z"></path>
+    </svg>
+  </button>
+  <button class="pane-toggle new-chat-button" type="button" aria-label="New chat" title="New chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5v14"></path>
+      <path d="M5 12h14"></path>
+    </svg>
+  </button>
+  <button class="pane-toggle" data-pane="chat" type="button" aria-label="Chat" title="Chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 11.5C4 7.9 7.6 5 12 5s8 2.9 8 6.5S16.4 18 12 18c-.8 0-1.6-.1-2.3-.3L6 20l1.2-3.1C5.3 15.7 4 13.8 4 11.5Z"></path>
+    </svg>
+  </button>
+  <button class="pane-toggle" data-pane="rows" type="button" aria-label="Rows" title="Rows">
+    <span class="code-icon">[]</span>
+  </button>
+  <button class="pane-toggle" data-pane="xml" type="button" aria-label="XML" title="XML">
+    <span class="code-icon">&lt;/&gt;</span>
+  </button>
+</template>
+
+<main class="app-shell">
+  <header class="brand-row">
+    <a class="brand-title" href="https://github.com/john-friedman/secfilerbot" target="_blank" rel="noreferrer">secfilerbot</a>
+    <div class="brand-links">
+      <span>a simple chatbot to construct sec filings.</span>
+      <span>part of</span>
+      <a href="https://datamule.xyz/resources#open_source" target="_blank" rel="noreferrer">datamule open source.</a>
+    </div>
+  </header>
+
+  <section class="pane" id="chat-pane">
+    <div class="pane-header">
+      <div class="pane-titlebar">
+        <div class="pane-switch" data-active-pane="chat" aria-label="View"></div>
+        <span class="pane-title">Chat</span>
+      </div>
+      <div class="pane-header-right">
+        <span class="pane-subtle" id="usage-summary">openai/gpt-oss-120b:nitro | 0 tokens | $0.000000</span>
+      </div>
+    </div>
+    <div class="pane-body">
+      <div class="floating-tools">
+        <button class="tool-button" id="copy-chat" type="button" aria-label="Copy conversation" title="Copy conversation">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 8h10v12H8z"></path>
+            <path d="M6 16H4V4h10v2"></path>
+          </svg>
+        </button>
+        <button class="tool-button" id="download-chat" type="button" aria-label="Download conversation" title="Download conversation">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11"></path>
+            <path d="m7 10 5 5 5-5"></path>
+            <path d="M5 20h14"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="messages">
+        <div class="message agent">What form would you like to file?</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane" id="rows-pane">
+    <div class="pane-header">
+      <div class="pane-titlebar">
+        <div class="pane-switch" data-active-pane="rows" aria-label="View"></div>
+        <span class="pane-title">Rows</span>
+      </div>
+      <div class="pane-header-right">
+        <span class="pane-subtle">state.rows</span>
+      </div>
+    </div>
+    <div class="pane-body">
+      <div class="floating-tools">
+        <button class="tool-button" id="copy-rows" type="button" aria-label="Copy rows" title="Copy rows">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 8h10v12H8z"></path>
+            <path d="M6 16H4V4h10v2"></path>
+          </svg>
+        </button>
+        <button class="tool-button" id="download-rows" type="button" aria-label="Download rows" title="Download rows">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11"></path>
+            <path d="m7 10 5 5 5-5"></path>
+            <path d="M5 20h14"></path>
+          </svg>
+        </button>
+      </div>
+      <textarea id="rows-output" readonly></textarea>
+    </div>
+  </section>
+
+  <section class="pane" id="xml-pane">
+    <div class="pane-header">
+      <div class="pane-titlebar">
+        <div class="pane-switch" data-active-pane="xml" aria-label="View"></div>
+        <span class="pane-title">XML</span>
+      </div>
+      <div class="pane-header-right">
+        <span class="pane-subtle">preview</span>
+      </div>
+    </div>
+    <div class="pane-body">
+      <div class="floating-tools">
+        <button class="tool-button" id="copy-xml" type="button" aria-label="Copy XML" title="Copy XML">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 8h10v12H8z"></path>
+            <path d="M6 16H4V4h10v2"></path>
+          </svg>
+        </button>
+        <button class="tool-button" id="download-xml" type="button" aria-label="Download XML" title="Download XML">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11"></path>
+            <path d="m7 10 5 5 5-5"></path>
+            <path d="M5 20h14"></path>
+          </svg>
+        </button>
+      </div>
+      <textarea id="xml-output" readonly></textarea>
+    </div>
+  </section>
+
+  <section class="pane" id="config-pane">
+    <div class="pane-header">
+      <div class="pane-titlebar">
+        <div class="pane-switch" data-active-pane="config" aria-label="View"></div>
+        <span class="pane-title">Config</span>
+      </div>
+      <div class="pane-header-right">
+        <span class="pane-subtle">settings</span>
+      </div>
+    </div>
+    <div class="pane-body">
+      <div class="config-panel">
+        <div class="config-row">
+          <div>
+            <div class="config-label">Model</div>
+            <div class="config-help">Choose an OpenRouter model. Use custom to enter another model id.</div>
+          </div>
+          <div class="model-controls">
+            <select class="config-select" id="model-select">
+              <option value="openai/gpt-oss-120b:nitro">openai/gpt-oss-120b:nitro</option>
+              <option value="openai/gpt-oss-120b">openai/gpt-oss-20b:nitro</option>
+              <option value="google/gemini-3.1-flash-lite:nitro">google/gemini-3.1-flash-lite:nitro</option>
+              <option value="custom">Custom...</option>
+            </select>
+            <input class="config-input hidden" id="model-custom" placeholder="provider/model-id">
+          </div>
+        </div>
+        <div class="config-row">
+          <div>
+            <div class="config-label">Agent response</div>
+            <div class="config-help">Choose how the model structures its row-edit response before XML is built.</div>
+          </div>
+          <select class="config-select" id="agent-response-format-select">
+            <option value="json">JSON</option>
+            <option value="yaml">YAML</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="input-area">
+    <div id="file-chips"></div>
+    <div id="input-row">
+      <textarea id="msg-input" placeholder="Type a message..."></textarea>
+      <div class="composer-footer">
+        <button id="btn-send" aria-label="Send"><span class="send-arrow"></span></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="src/dragdrop.js"></script>
+<script>
+  let sessionId = null;
+  let activeModel = 'openai/gpt-oss-120b:nitro';
+  let latestState = {};
+  let latestXml = '';
+  let latestRowsText = '';
+  let isSending = false;
+  const config = {
+    model: 'openai/gpt-oss-120b:nitro',
+    agent_response_format: 'json'
+  };
+  let conversationLog = [
+    {role: 'agent', message: 'What form would you like to file?'}
+  ];
+  let totalUsage = {
+    cost: 0,
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    total_tokens: 0
+  };
+
+  function appendMessage(text, role) {
+    const messages = document.getElementById('messages');
+    const shouldStick = isNearBottom(messages);
+    const msg = document.createElement('div');
+    msg.className = 'message ' + role;
+    msg.textContent = text;
+    messages.appendChild(msg);
+    if (shouldStick) msg.scrollIntoView({block: 'end'});
+    return msg;
+  }
+
+  function updateUsageSummary() {
+    document.getElementById('usage-summary').textContent =
+      activeModel + ' | ' + totalUsage.total_tokens + ' tokens | $' + totalUsage.cost.toFixed(6);
+  }
+
+  function addUsage(usage) {
+    if (!usage) return;
+    totalUsage.cost += Number(usage.cost || 0);
+    totalUsage.prompt_tokens += Number(usage.prompt_tokens || 0);
+    totalUsage.completion_tokens += Number(usage.completion_tokens || 0);
+    totalUsage.total_tokens += Number(usage.total_tokens || 0);
+    updateUsageSummary();
+  }
+
+  function appendTrace(data, elapsedMs) {
+    const messages = document.getElementById('messages');
+    const shouldStick = isNearBottom(messages);
+    const usage = data.usage || {};
+    const state = data.state || {};
+    const details = document.createElement('details');
+    details.className = 'trace-details';
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'trace | response ' +
+      Number(usage.total_tokens || 0) + ' tokens / $' +
+      Number(usage.cost || 0).toFixed(6) + ' | ' + elapsedMs + 'ms';
+
+    const body = document.createElement('pre');
+    body.className = 'trace-json';
+    body.textContent = JSON.stringify({
+      usage: usage,
+      target_form: state.target_form,
+      schema_title: state.schema_title,
+      artifacts: state.artifacts || [],
+      mapping_plan: state.mapping_plan || null,
+      missing: state.missing || [],
+      xml_error: state.xml_error || '',
+      trace: data.trace || []
+    }, null, 2);
+
+    details.appendChild(summary);
+    details.appendChild(body);
+    messages.appendChild(details);
+    if (shouldStick) details.scrollIntoView({block: 'end'});
+  }
+
+  function userDisplayText(text, fileNames) {
+    if (text && fileNames.length) return '> ' + text + '\n' + fileNames.join('\n');
+    if (text) return '> ' + text;
+    return '> ' + fileNames.join('\n');
+  }
+
+  document.addEventListener('secfilerbot:files-added', e => {
+    const names = (e.detail && e.detail.files) || [];
+    if (names.length) appendMessage('attached ' + names.join('\nattached '), 'file-event');
+  });
+
+  async function sendMessage() {
+    if (isSending) return;
+    const text = document.getElementById('msg-input').value.trim();
+    if (!text && !attachedFiles.length) return;
+
+    setSending(true);
+    syncModelFromControls();
+    const fileNames = attachedFiles.map(file => file.name);
+    appendMessage(userDisplayText(text, fileNames), 'user');
+    document.getElementById('msg-input').value = '';
+
+    try {
+      const files = await Promise.all(attachedFiles.map(async file => ({
+        name: file.name,
+        content: await file.text()
+      })));
+
+      conversationLog.push({
+        role: 'user',
+        message: text,
+        files: fileNames
+      });
+
+      const started = performance.now();
+      await sendStreaming(text, files, started);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendComplete(text, files, started) {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: sessionId, message: text, files, config})
+    });
+    const data = await res.json();
+    finishResponse(data, Math.round(performance.now() - started));
+  }
+
+  async function sendStreaming(text, files, started) {
+    const res = await fetch('/api/chat/stream', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: sessionId, message: text, files, config})
+    });
+    if (!res.body) {
+      await sendComplete(text, files, started);
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const rawBlock = appendRawBlock();
+
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        handleStreamEvent(JSON.parse(line), rawBlock, started);
+      }
+    }
+
+    if (buffer.trim()) {
+      handleStreamEvent(JSON.parse(buffer), rawBlock, started);
+    }
+  }
+
+  function handleStreamEvent(event, rawBlock, started) {
+    if (event.type === 'stream_start') {
+      appendRawSection(rawBlock, event.label || 'agent');
+      return;
+    }
+    if (event.type === 'status') {
+      appendRawSection(rawBlock, event.message || 'status');
+      return;
+    }
+    if (event.type === 'delta') {
+      appendRawChunk(rawBlock, event.text || '');
+      return;
+    }
+    if (event.type === 'error') {
+      collapseRawBlock(rawBlock, 'error');
+      appendRawSection(rawBlock, event.message || 'stream error');
+      return;
+    }
+    if (event.type === 'final') {
+      collapseRawBlock(rawBlock, 'complete');
+      finishResponse(event.data, Math.round(performance.now() - started));
+    }
+  }
+
+  function appendRawBlock() {
+    const messages = document.getElementById('messages');
+    const shouldStick = isNearBottom(messages);
+    const details = document.createElement('details');
+    details.className = 'trace-details';
+    details.open = true;
+
+    const summary = document.createElement('summary');
+    summary.textContent = 'raw | streaming | 0 chunks';
+
+    const body = document.createElement('pre');
+    body.className = 'trace-json';
+    body.textContent = '';
+
+    details.appendChild(summary);
+    details.appendChild(body);
+    messages.appendChild(details);
+    if (shouldStick) details.scrollIntoView({block: 'end'});
+
+    return {details, summary, body, chunks: 0, chars: 0, stick: shouldStick};
+  }
+
+  function appendRawSection(rawBlock, label) {
+    rawBlock.body.textContent += (rawBlock.body.textContent ? '\n\n' : '') + '[' + label + ']\n';
+    updateRawStick(rawBlock);
+  }
+
+  function appendRawChunk(rawBlock, text) {
+    rawBlock.chunks += 1;
+    rawBlock.chars += text.length;
+    rawBlock.body.textContent += text;
+    rawBlock.summary.textContent =
+      'raw | streaming | ' + rawBlock.chunks + ' chunks';
+    updateRawStick(rawBlock);
+  }
+
+  function collapseRawBlock(rawBlock, state) {
+    rawBlock.summary.textContent =
+      'raw | ' + state + ' | ' + rawBlock.chunks + ' chunks / ' + rawBlock.chars + ' chars';
+    rawBlock.details.open = false;
+  }
+
+  function updateRawStick(rawBlock) {
+    const messages = document.getElementById('messages');
+    rawBlock.stick = rawBlock.stick && isNearBottom(messages);
+    if (rawBlock.stick) rawBlock.details.scrollIntoView({block: 'end'});
+  }
+
+  function isNearBottom(element) {
+    return element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+  }
+
+  function finishResponse(data, elapsedMs) {
+    sessionId = data.session_id;
+    if (data.model) activeModel = data.model;
+    if (data.config && data.config.agent_response_format) {
+      setAgentResponseFormat(data.config.agent_response_format);
+    }
+    latestState = data.state || {};
+
+    appendMessage(data.message || '(no message)', 'agent');
+    renderState(latestState);
+    addUsage(data.usage);
+    appendTrace(data, elapsedMs);
+    conversationLog.push({
+      role: 'agent',
+      message: data.message || '',
+      model: data.model || activeModel,
+      usage: data.usage || {},
+      state: latestState,
+      trace: data.trace || [],
+    });
+    clearFiles();
+  }
+
+  function renderState(state) {
+    const rowsState = {
+      target_form: state.target_form || '',
+      schema_title: state.schema_title || '',
+      artifacts: state.artifacts || [],
+      mapping_plan: state.mapping_plan || null,
+      rows: state.rows || [],
+      missing: state.missing || []
+    };
+    latestRowsText = JSON.stringify(rowsState, null, 2);
+    latestXml = state.xml || '';
+    document.getElementById('rows-output').value = latestRowsText;
+    document.getElementById('xml-output').value = state.xml_error || latestXml;
+  }
+
+  function setSending(value) {
+    isSending = value;
+    document.getElementById('btn-send').disabled = value;
+    document.getElementById('msg-input').disabled = value;
+  }
+
+  function downloadText(filename, content, type) {
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function conversationPayload() {
+    return {
+      session_id: sessionId,
+      model: activeModel,
+      total_usage: totalUsage,
+      conversation: conversationLog
+    };
+  }
+
+  function conversationText() {
+    return JSON.stringify(conversationPayload(), null, 2);
+  }
+
+  function downloadConversation() {
+    downloadText('secfilerbot-conversation.json', conversationText(), 'application/json');
+  }
+
+  function downloadXml() {
+    downloadText('secfilerbot.xml', latestXml || '', 'application/xml');
+  }
+
+  function downloadRows() {
+    downloadText('secfilerbot-rows.json', latestRowsText || '{}', 'application/json');
+  }
+
+  async function copyText(text, button) {
+    await navigator.clipboard.writeText(text);
+    const prior = button.title;
+    button.title = 'Copied';
+    window.setTimeout(() => {
+      button.title = prior;
+    }, 900);
+  }
+
+  function renderPaneSwitches() {
+    const template = document.getElementById('pane-switch-template');
+    document.querySelectorAll('.pane-switch[data-active-pane]').forEach(switcher => {
+      switcher.appendChild(template.content.cloneNode(true));
+      switcher.querySelectorAll('.pane-toggle[data-pane]').forEach(button => {
+        button.classList.toggle('active', button.dataset.pane === switcher.dataset.activePane);
+      });
+    });
+  }
+
+  renderPaneSwitches();
+
+  document.getElementById('btn-send').addEventListener('click', sendMessage);
+  document.getElementById('download-chat').addEventListener('click', downloadConversation);
+  document.getElementById('download-rows').addEventListener('click', downloadRows);
+  document.getElementById('download-xml').addEventListener('click', downloadXml);
+  document.getElementById('copy-chat').addEventListener('click', e => {
+    copyText(conversationText(), e.currentTarget);
+  });
+  document.getElementById('copy-rows').addEventListener('click', e => {
+    copyText(latestRowsText || '{}', e.currentTarget);
+  });
+  document.getElementById('copy-xml').addEventListener('click', e => {
+    copyText(latestXml || '', e.currentTarget);
+  });
+  document.getElementById('agent-response-format-select').addEventListener('change', e => {
+    setAgentResponseFormat(e.currentTarget.value);
+  });
+  document.getElementById('model-select').addEventListener('change', () => {
+    syncModelFromControls();
+    if (document.getElementById('model-select').value === 'custom') {
+      document.getElementById('model-custom').focus();
+    }
+  });
+  document.getElementById('model-custom').addEventListener('change', () => {
+    syncModelFromControls();
+  });
+  document.getElementById('model-custom').addEventListener('blur', () => {
+    syncModelFromControls();
+  });
+  document.querySelectorAll('.new-chat-button').forEach(button => {
+    button.addEventListener('click', startNewChat);
+  });
+  document.getElementById('msg-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  function setPane(name) {
+    document.body.classList.toggle('show-chat', name === 'chat');
+    document.body.classList.toggle('show-rows', name === 'rows');
+    document.body.classList.toggle('show-xml', name === 'xml');
+    document.body.classList.toggle('show-config', name === 'config');
+    document.querySelectorAll('.pane-toggle[data-pane]').forEach(button => {
+      button.classList.toggle('active', button.dataset.pane === name);
+    });
+  }
+
+  function setModel(value) {
+    config.model = (value || '').trim() || 'openai/gpt-oss-120b:nitro';
+    activeModel = config.model;
+    const select = document.getElementById('model-select');
+    const custom = document.getElementById('model-custom');
+    const preset = Array.from(select.options).some(option => option.value === config.model);
+    select.value = preset ? config.model : 'custom';
+    custom.classList.toggle('hidden', select.value !== 'custom');
+    custom.value = select.value === 'custom' ? config.model : '';
+    updateUsageSummary();
+  }
+
+  function syncModelFromControls() {
+    const select = document.getElementById('model-select');
+    const custom = document.getElementById('model-custom');
+    if (select.value === 'custom') {
+      custom.classList.remove('hidden');
+      if (custom.value.trim()) setModel(custom.value);
+      return;
+    }
+    custom.classList.add('hidden');
+    setModel(select.value);
+  }
+
+  function setAgentResponseFormat(value) {
+    const text = String(value || 'json').toLowerCase();
+    config.agent_response_format = text === 'yaml' || text === 'yml' ? 'yaml' : 'json';
+    const select = document.getElementById('agent-response-format-select');
+    if (select) select.value = config.agent_response_format;
+  }
+
+  function startNewChat() {
+    if (isSending) return;
+    sessionId = null;
+    latestState = {};
+    latestXml = '';
+    latestRowsText = '';
+    totalUsage = {
+      cost: 0,
+      prompt_tokens: 0,
+      completion_tokens: 0,
+      total_tokens: 0
+    };
+    conversationLog = [
+      {role: 'agent', message: 'What form would you like to file?'}
+    ];
+    document.getElementById('messages').innerHTML =
+      '<div class="message agent">What form would you like to file?</div>';
+    document.getElementById('rows-output').value = '';
+    document.getElementById('xml-output').value = '';
+    clearFiles();
+    updateUsageSummary();
+    setPane('chat');
+  }
+
+  document.querySelectorAll('.pane-toggle[data-pane]').forEach(button => {
+    button.addEventListener('click', () => setPane(button.dataset.pane));
+  });
+  updateUsageSummary();
+  setModel(config.model);
+  setAgentResponseFormat(config.agent_response_format);
+  setPane('chat');
+</script>
+</body>
+</html>
